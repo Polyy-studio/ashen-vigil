@@ -3,6 +3,7 @@ const LANGS = { en: 'English', th: 'ไทย', es: 'Español' };
 
 const UI = {
   en: {
+    switchHero: 'Switch hero', switchConfirm: 'Put this character on the saved list (keeping its XP and deck) and pick another?',
     savedChars: 'Saved characters', savedHint: 'From the loaded save. Claim one to keep its XP and deck, or start a new hero below.', newHero: 'Or start a new hero', claim: 'Play this character',
     waitOffline: 'Waiting for {n} to reconnect.', 'err.offline': 'Cannot start: {n} is offline.',
     saveTitle: 'Campaign save', saveHint: 'The free server forgets campaigns when it sleeps. Download a save after each scenario, or restore the copy this browser keeps.', saveDl: 'Download save', saveLoad: 'Load save file', saveRestore: 'Restore this browser’s save', saveConfirm: 'Replace the current campaign with this save?', 'err.badSave': 'That is not a valid Ashen Vigil save.', 'log.loaded': 'Campaign loaded: {c} saved characters, {x} scenarios played.',
@@ -52,6 +53,7 @@ const UI = {
     'err.nameRoom': 'Enter a name and room code.', 'err.join': 'Join a room first.', 'err.generic': 'Error: {m}',
   },
   th: {
+    switchHero: 'เปลี่ยนฮีโร่', switchConfirm: 'เก็บตัวละครนี้ไว้ในรายการที่เซฟ (XP และสำรับยังอยู่) แล้วเลือกตัวอื่นหรือไม่?',
     savedChars: 'ตัวละครที่เซฟไว้', savedHint: 'จากเซฟที่โหลด เลือกตัวหนึ่งเพื่อเก็บ XP และสำรับไว้ หรือเริ่มฮีโร่ใหม่ด้านล่าง', newHero: 'หรือเริ่มฮีโร่ใหม่', claim: 'เล่นตัวนี้',
     waitOffline: 'รอ {n} เชื่อมต่อกลับมา', 'err.offline': 'เริ่มไม่ได้: {n} ออฟไลน์อยู่',
     saveTitle: 'เซฟแคมเปญ', saveHint: 'เซิร์ฟเวอร์ฟรีจะลืมแคมเปญเมื่อหลับ ดาวน์โหลดเซฟหลังจบแต่ละภารกิจ หรือกู้คืนสำเนาที่เบราว์เซอร์นี้เก็บไว้', saveDl: 'ดาวน์โหลดเซฟ', saveLoad: 'โหลดไฟล์เซฟ', saveRestore: 'กู้คืนเซฟของเบราว์เซอร์นี้', saveConfirm: 'แทนที่แคมเปญปัจจุบันด้วยเซฟนี้หรือไม่?', 'err.badSave': 'ไฟล์นี้ไม่ใช่เซฟของ Ashen Vigil', 'log.loaded': 'โหลดแคมเปญแล้ว: ตัวละคร {c} ตัว เล่นไปแล้ว {x} ภารกิจ',
@@ -101,6 +103,7 @@ const UI = {
     'err.nameRoom': 'ใส่ชื่อและรหัสห้อง', 'err.join': 'เข้าห้องก่อน', 'err.generic': 'ข้อผิดพลาด: {m}',
   },
   es: {
+    switchHero: 'Cambiar de héroe', switchConfirm: '¿Guardar este personaje en la lista (con su XP y mazo) y elegir otro?',
     savedChars: 'Personajes guardados', savedHint: 'De la partida cargada. Elige uno para conservar su XP y mazo, o empieza un héroe nuevo abajo.', newHero: 'O empieza un héroe nuevo', claim: 'Jugar este personaje',
     waitOffline: 'Esperando a que {n} se reconecte.', 'err.offline': 'No se puede empezar: {n} está desconectado.',
     saveTitle: 'Partida guardada', saveHint: 'El servidor gratuito olvida las campañas al dormirse. Descarga una partida tras cada escenario o restaura la copia de este navegador.', saveDl: 'Descargar partida', saveLoad: 'Cargar archivo', saveRestore: 'Restaurar copia del navegador', saveConfirm: '¿Reemplazar la campaña actual con esta partida?', 'err.badSave': 'Ese archivo no es una partida válida de Ashen Vigil.', 'log.loaded': 'Campaña cargada ({x} escenarios jugados).',

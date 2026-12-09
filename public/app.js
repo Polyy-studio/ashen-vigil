@@ -319,6 +319,7 @@ function renderCamp() {
     ${o ? `<p>${esc(T(o.why.k, resolve(o.why)))} ${T('earned', { x: o.xp })}</p>` : ''}
     <div class="row"><span class="pill">${T('roomLbl')} ${esc(S.code)}</span><span class="pill">${T('yourXp')}: <b style="color:var(--gold)">${p.xp}</b></span>
       <span class="dim">${T('nextScenario')}: <b>${esc(N.sc(S.scenarioIndex).name)}</b></span>
+      <button id="switchHero">⇄ ${T('switchHero')}</button>
       <button class="primary" id="next" ${offline().length || S.players.some((x) => !x.hero) ? 'disabled' : ''}>${T('beginNext')}</button>
       <span class="hint">${offlineHint()}</span></div>
     <p class="dim">${T('campaign')}: ${S.history.map((h) => `${esc(N.sc(h.sc).name)} ${h.won ? '✔' : '✘'}`).join(' · ')}</p>
@@ -334,6 +335,7 @@ function renderCamp() {
   document.querySelectorAll('[data-rm]').forEach((b) => b.onclick = () => send({ t: 'remove', card: b.dataset.rm }));
   $('#next').onclick = () => send({ t: 'start' });
   bindSave(); bindRoster();
+  $('#switchHero').onclick = () => { if (confirm(T('switchConfirm'))) send({ t: 'unpick' }); };
 }
 
 const q = new URLSearchParams(location.search);
