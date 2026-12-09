@@ -118,8 +118,8 @@ function renderLobby() {
     <h2 style="margin-top:18px">${T('chooseHero')}</h2><div class="grid">${heroes}</div>
     <h2 style="margin-top:18px">${T('party')}</h2>
     <div class="box">${S.players.map((p) => `<div>${p.connected ? '🟢' : '⚫'} ${esc(p.name)} — ${p.hero ? esc(N.hero(p.hero)[0]) : `<span class="dim">${T('choosing')}</span>`}</div>`).join('')}</div>
-    <div class="row" style="margin-top:14px"><button class="primary" id="start" ${S.players.every((p) => p.hero) ? '' : 'disabled'}>${T('begin')}</button>
-    <span class="dim">${mine && mine.hero ? '' : T('pickFirst')}</span><button id="leave">${T('leave')}</button></div>
+    <div class="row" style="margin-top:14px"><button class="primary" id="start" ${S.players.every((p) => p.hero) && !offline() ? '' : 'disabled'}>${T('begin')}</button>
+    <span class="dim">${mine && mine.hero ? offlineHint() : T('pickFirst')}</span><button id="leave">${T('leave')}</button></div>
     ${saveBoxHtml()}${rulesHtml()}</div>`;
   bindSave();
   document.querySelectorAll('.hero-pick').forEach((el) => el.onclick = () => send({ t: 'hero', hero: el.dataset.h }));
@@ -256,6 +256,10 @@ function showOmen(t) {
   clearTimeout(o._h); o._h = setTimeout(() => o.classList.add('hidden'), 1600);
 }
 
+// Every hero in the party must be online to start, or their turns would stall the game.
+const offline = () => S.players.filter((p) => !p.connected).map((p) => p.name);
+const offlineHint = () => (offline().length ? T('waitOffline', { n: offline().join(', ') }) : '');
+
 // ---------- campaign saves ----------
 // The server keeps saves on disk, but free hosting wipes them. So every browser also keeps a copy,
 // and any player can download it as a file and load it into a room later.
@@ -302,7 +306,8 @@ function renderCamp() {
     ${o ? `<p>${esc(T(o.why.k, resolve(o.why)))} ${T('earned', { x: o.xp })}</p>` : ''}
     <div class="row"><span class="pill">${T('roomLbl')} ${esc(S.code)}</span><span class="pill">${T('yourXp')}: <b style="color:var(--gold)">${p.xp}</b></span>
       <span class="dim">${T('nextScenario')}: <b>${esc(N.sc(S.scenarioIndex).name)}</b></span>
-      <button class="primary" id="next">${T('beginNext')}</button></div>
+      <button class="primary" id="next" ${offline() || S.players.some((x) => !x.hero) ? 'disabled' : ''}>${T('beginNext')}</button>
+      <span class="hint">${offlineHint()}</span></div>
     <p class="dim">${T('campaign')}: ${S.history.map((h) => `${esc(N.sc(h.sc).name)} ${h.won ? '✔' : '✘'}`).join(' · ')}</p>
     <h2>${T('upgrades')}</h2><p class="dim">${T('upgradesHint')}</p>
     <div id="hand" style="flex-wrap:wrap">${shop.map(([id, c]) => `<div>${cardHtml(id, null, false)}<button data-buy="${id}" ${p.xp >= c.level ? '' : 'disabled'} style="width:128px;margin-top:4px">${T('buy', { x: c.level })}</button></div>`).join('')}</div>
