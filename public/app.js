@@ -149,7 +149,8 @@ function renderGame() {
       <span class="pill doom">${T('doom')} <b>${g.doom}</b> / ${g.agendaDoom}</span>
       <span class="pill" title="${esc(ag[1])}">${T('agenda')} ${g.agendaNo + 1}: ${esc(ag[0])}</span>
       <span class="pill" title="${esc(act[1])}">${T('act')} ${g.actNo + 1}: ${esc(act[0])} ${g.cluesNeeded ? `— ${T('clues')} ${totalClues}/${g.cluesNeeded}` : ''}</span>
-      <span class="dim" style="font-size:13px;margin-right:110px">${esc(act[1])}</span></div>
+      <span class="dim actdesc">${esc(act[1])}</span></div>
+    ${guideHtml(g, myH, myTurn, here, hereEnemies, totalClues)}
     <div id="mapwrap">${mapSvg(g, myH)}</div>
     <div id="side"><div id="party" class="box">${partyHtml(g)}</div><div id="log" class="box">${S.log.map((l) => `<div class="${l.kind}">${esc(T(l.k, resolve(l.p)))}</div>`).join('')}</div></div>
     <div id="bottom">
@@ -158,13 +159,13 @@ function renderGame() {
           <div class="row" style="gap:8px;flex-wrap:nowrap">${ART.enemy(e.id, 42)}<div><b>${esc(N.enemy(e.id))}</b> ${e.exhausted ? `<span class="dim">(${T('exhausted')})</span>` : ''}<div class="dim" style="font-size:12px">❤ ${e.hp}/${e.maxHp} · ${T('fight')} ${d.fight} · ${T('evade')} ${d.evade} · ${T('hits')} ${d.dmg}/${d.horror}</div></div></div>
           ${myTurn && !pending ? `<div class="row" style="gap:4px"><button data-f="${e.uid}">${T('fight')}</button><button data-v="${e.uid}">${T('evade')}</button></div>` : ''}</div>`; }).join('')}` : ''}
         ${myH && myH.downed ? `<p class="hint">${T('fallenYou')}</p>` : ''}</div>
-      <div class="box">
+      <div class="box" id="tray">
         <div id="actions">${myTurn ? `
-          <button data-a="investigate">${T('investigate')} (${myH.actions})</button>
-          <button data-a="draw">${T('drawCard')}</button><button data-a="coin">${T('gainCoin')}</button>
-          <button data-a="advance" ${g.cluesNeeded && totalClues >= g.cluesNeeded ? 'class="primary"' : 'disabled'}>${T('advance')}</button>
-          <button data-a="end">${T('endTurn')}</button>
-          <span class="hint">${pending ? T(pending.needs === 'move' ? 'clickPlace' : 'clickEnemy') + ` <button id="cancel">${T('cancel')}</button>` : sel.size ? T('committing', { x: sel.size }) : T('tip')}</span>`
+          <button data-a="investigate" ${here && here.clues ? 'class="primary"' : ''}>🔍 ${T('investigate')}</button>
+          <button data-a="draw">🂠 ${T('drawCard')}</button><button data-a="coin">¤ ${T('gainCoin')}</button>
+          <button data-a="advance" ${g.cluesNeeded && totalClues >= g.cluesNeeded ? 'class="primary"' : 'disabled'}>➤ ${T('advance')}</button>
+          <button data-a="end">⏭ ${T('endTurn')}</button>
+          ${pending ? `<button id="cancel">✖ ${T('cancel')}</button>` : ''}`
           : `<span class="dim">${T('waiting', { n: esc(g.active) })}</span>`}</div>
         <div id="hand">${myH ? myH.hand.map((c) => cardHtml(c.id, c.uid, sel.has(c.uid) || (pending && pending.card === c.uid))).join('') : ''}</div>
         ${myH ? `<div class="dim" style="font-size:12px;margin-top:4px">${T('deck')} ${myH.deck} · ${T('discard')} ${myH.discard} · ${T('coin')} ${myH.coin} · ${T('inPlay')}: ${myH.assets.map((a) => esc(N.card(a.id)[0])).join(', ') || T('none')}</div>` : ''}
@@ -172,6 +173,25 @@ function renderGame() {
   const log = $('#log'); log.scrollTop = log.scrollHeight;
   bindGame(g, myH, myTurn);
   showOmen(g.lastTest);
+}
+
+// One plain sentence telling the player what to do next, plus the scenario goal.
+function guideHtml(g, myH, myTurn, here, hereEnemies, totalClues) {
+  let msg, cls = '';
+  if (!myH) msg = T('waiting', { n: esc(g.active) });
+  else if (myH.downed) { msg = T('fallenYou'); cls = 'bad'; }
+  else if (!myTurn) msg = T('waiting', { n: esc(g.active) }) + ' ' + T('g.watch');
+  else if (pending) msg = T(pending.needs === 'move' ? 'clickPlace' : 'clickEnemy');
+  else if (sel.size) msg = T('committing', { x: sel.size });
+  else if (hereEnemies.some((e) => !e.exhausted)) { msg = T('g.enemy'); cls = 'bad'; }
+  else if (g.cluesNeeded && totalClues >= g.cluesNeeded) { msg = T('g.advance'); cls = 'good'; }
+  else if (here && here.clues) msg = T('g.investigate');
+  else if (g.cluesNeeded) msg = T('g.move');
+  else msg = T('g.act');
+  const goal = g.cluesNeeded ? T('g.goalClues', { x: totalClues, y: g.cluesNeeded, d: g.agendaDoom - g.doom }) : T('g.goalAct');
+  return `<div id="guide" class="box ${cls}">
+    ${myTurn && myH && !myH.downed ? `<span class="acts">${T('g.actionsLeft')} <b>${'●'.repeat(myH.actions)}${'○'.repeat(Math.max(0, 3 - myH.actions))}</b></span>` : ''}
+    <div class="msg">${msg}</div><div class="goal">🎯 ${goal}</div>${myTurn && !pending ? `<div class="goal">🃏 ${T('g.tapCard')}</div>` : ''}</div>`;
 }
 
 function mapSvg(g, myH) {
@@ -193,7 +213,10 @@ function mapSvg(g, myH) {
       ${es.map((e, i) => `<rect x="${l.x + 8 - i * 3.4}" y="${l.y + 2.6}" width="2.8" height="2.8" fill="${DATA.enemies[e.id].boss ? '#ff3030' : '#b33'}" stroke="#000" stroke-width=".2"><title>${esc(N.enemy(e.id))}</title></rect>`).join('')}
     </g>`;
   }).join('');
-  return `<svg id="map" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet">${lines}${nodes}</svg>`;
+  // Fit the view to the places so they fill the screen (matters most on phones).
+  const L = Object.values(g.locs), xs = L.map((l) => l.x), ys = L.map((l) => l.y);
+  const x0 = Math.min(...xs) - 14, y0 = Math.min(...ys) - 8, w = Math.max(...xs) - x0 + 14, h = Math.max(...ys) - y0 + 9;
+  return `<svg id="map" viewBox="${x0} ${y0} ${w} ${h}" preserveAspectRatio="xMidYMid meet">${lines}${nodes}</svg>`;
 }
 
 function partyHtml(g) {

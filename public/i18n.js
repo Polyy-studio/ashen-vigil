@@ -3,6 +3,11 @@ const LANGS = { en: 'English', th: 'ไทย', es: 'Español' };
 
 const UI = {
   en: {
+    'g.watch': 'Watch the map and log.', 'g.enemy': 'An enemy is here! Tap Fight or Evade on it, or it attacks you at the end of the round.',
+    'g.advance': 'You have enough clues. Tap Advance act!', 'g.investigate': 'This place has clues (◆). Tap Investigate to search it.',
+    'g.move': 'No clues here. Tap a glowing place on the map to move there.', 'g.act': 'Use your actions, then End turn.',
+    'g.goalClues': 'Goal: find {x}/{y} clues as a party, then Advance. Doom strikes in {d}.', 'g.goalAct': 'Goal: follow the act text above.',
+    'g.actionsLeft': 'Actions', 'g.tapCard': 'Skill cards: tap to add them to your next test. Other cards: tap to play.',
     switchHero: 'Switch hero', switchConfirm: 'Put this character on the saved list (keeping its XP and deck) and pick another?',
     savedChars: 'Saved characters', savedHint: 'From the loaded save. Claim one to keep its XP and deck, or start a new hero below.', newHero: 'Or start a new hero', claim: 'Play this character',
     waitOffline: 'Waiting for {n} to reconnect.', 'err.offline': 'Cannot start: {n} is offline.',
@@ -53,6 +58,11 @@ const UI = {
     'err.nameRoom': 'Enter a name and room code.', 'err.join': 'Join a room first.', 'err.generic': 'Error: {m}',
   },
   th: {
+    'g.watch': 'ดูแผนที่และบันทึก', 'g.enemy': 'มีศัตรูอยู่ที่นี่! แตะต่อสู้หรือหลบ ไม่งั้นมันจะโจมตีตอนจบรอบ',
+    'g.advance': 'เบาะแสครบแล้ว แตะเดินหน้าองก์!', 'g.investigate': 'ที่นี่มีเบาะแส (◆) แตะสืบสวนเพื่อค้นหา',
+    'g.move': 'ที่นี่ไม่มีเบาะแส แตะสถานที่ที่เรืองแสงบนแผนที่เพื่อเดินไป', 'g.act': 'ใช้แอคชันให้หมด แล้วจบเทิร์น',
+    'g.goalClues': 'เป้าหมาย: หาเบาะแสรวม {x}/{y} แล้วเดินหน้า หายนะจะมาในอีก {d}', 'g.goalAct': 'เป้าหมาย: ทำตามข้อความองก์ด้านบน',
+    'g.actionsLeft': 'แอคชัน', 'g.tapCard': 'การ์ดทักษะ: แตะเพื่อใช้ในการทดสอบครั้งถัดไป การ์ดอื่น: แตะเพื่อเล่น',
     switchHero: 'เปลี่ยนฮีโร่', switchConfirm: 'เก็บตัวละครนี้ไว้ในรายการที่เซฟ (XP และสำรับยังอยู่) แล้วเลือกตัวอื่นหรือไม่?',
     savedChars: 'ตัวละครที่เซฟไว้', savedHint: 'จากเซฟที่โหลด เลือกตัวหนึ่งเพื่อเก็บ XP และสำรับไว้ หรือเริ่มฮีโร่ใหม่ด้านล่าง', newHero: 'หรือเริ่มฮีโร่ใหม่', claim: 'เล่นตัวนี้',
     waitOffline: 'รอ {n} เชื่อมต่อกลับมา', 'err.offline': 'เริ่มไม่ได้: {n} ออฟไลน์อยู่',
@@ -103,6 +113,11 @@ const UI = {
     'err.nameRoom': 'ใส่ชื่อและรหัสห้อง', 'err.join': 'เข้าห้องก่อน', 'err.generic': 'ข้อผิดพลาด: {m}',
   },
   es: {
+    'g.watch': 'Mira el mapa y el registro.', 'g.enemy': '¡Hay un enemigo aquí! Toca Luchar o Evadir, o te atacará al final de la ronda.',
+    'g.advance': 'Tenéis pistas suficientes. ¡Toca Avanzar acto!', 'g.investigate': 'Este lugar tiene pistas (◆). Toca Investigar.',
+    'g.move': 'No hay pistas aquí. Toca un lugar brillante del mapa para ir allí.', 'g.act': 'Usa tus acciones y luego Terminar turno.',
+    'g.goalClues': 'Objetivo: reunir {x}/{y} pistas en grupo y Avanzar. La perdición llega en {d}.', 'g.goalAct': 'Objetivo: sigue el texto del acto.',
+    'g.actionsLeft': 'Acciones', 'g.tapCard': 'Cartas de habilidad: tócalas para usarlas en tu próxima prueba. Otras: toca para jugar.',
     switchHero: 'Cambiar de héroe', switchConfirm: '¿Guardar este personaje en la lista (con su XP y mazo) y elegir otro?',
     savedChars: 'Personajes guardados', savedHint: 'De la partida cargada. Elige uno para conservar su XP y mazo, o empieza un héroe nuevo abajo.', newHero: 'O empieza un héroe nuevo', claim: 'Jugar este personaje',
     waitOffline: 'Esperando a que {n} se reconecte.', 'err.offline': 'No se puede empezar: {n} está desconectado.',
