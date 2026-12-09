@@ -90,6 +90,8 @@ class Game {
   start() {
     if (this.phase === 'play') throw E('err.alreadyPlaying');
     if (!this.players.length || this.players.some((p) => !p.hero)) throw E('err.pickHeroes');
+    const away = this.players.filter((p) => !p.connected).map((p) => p.name);
+    if (away.length) throw E('err.offline', { n: away.join(', ') });
     const scIdx = this.scenarioIndex % D.scenarios.length;
     const sc = D.scenarios[scIdx];
     const n = this.players.length;
