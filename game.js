@@ -30,6 +30,31 @@ class Game {
     return { phase: this.phase, players: this.players.map((p) => ({ ...p, connected: false })), scenarioIndex: this.scenarioIndex, history: this.history, outcome: this.outcome };
   }
 
+  // Load a campaign save file (from any browser). Only between scenarios.
+  loadSave(data) {
+    if (this.phase === 'play') throw E('err.inProgress');
+    if (!data || data.game !== 'ashen-vigil' || !Array.isArray(data.players) || !data.players.length) throw E('err.badSave');
+    const players = data.players.slice(0, MAX_PLAYERS).map((p) => {
+      const name = String(p.name || '').trim().slice(0, 16);
+      const hero = D.heroes[p.hero] ? p.hero : null;
+      const deck = Array.isArray(p.deck) && hero ? p.deck.filter((c) => D.cards[c]) : null;
+      if (!name) throw E('err.badSave');
+      return { name, hero, xp: Math.max(0, Math.min(999, Number(p.xp) || 0)), deck: deck && deck.length ? deck : null, connected: false };
+    });
+    if (new Set(players.map((p) => p.name)).size !== players.length) throw E('err.badSave');
+    const taken = new Set();
+    for (const p of players) { if (p.hero && taken.has(p.hero)) throw E('err.badSave'); if (p.hero) taken.add(p.hero); }
+    // People in the room who are not in the save keep a seat (if there is room) and pick a free hero.
+    for (const p of this.players) if (!players.some((x) => x.name === p.name) && players.length < MAX_PLAYERS) players.push({ ...p, hero: p.hero && !taken.has(p.hero) ? p.hero : null, xp: 0, deck: null });
+    for (const p of players) { const old = this.player(p.name); p.connected = !!(old && old.connected); }
+    this.players = players;
+    this.scenarioIndex = Math.max(0, Number(data.scenarioIndex) || 0);
+    this.history = Array.isArray(data.history) ? data.history.filter((h) => h && typeof h.sc === 'number').map((h) => ({ sc: h.sc, won: !!h.won })) : [];
+    this.outcome = null;
+    this.phase = players.some((p) => p.deck) ? 'camp' : 'lobby';
+    this.say('log.loaded', { x: this.history.length });
+  }
+
   say(k, p = {}, kind = 'info') { this.log.push({ k, p, kind }); if (this.log.length > 120) this.log.shift(); }
   player(name) { return this.players.find((p) => p.name === name); }
 
