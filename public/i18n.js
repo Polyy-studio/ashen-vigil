@@ -3,6 +3,7 @@ const LANGS = { en: 'English', th: 'ไทย', es: 'Español' };
 
 const UI = {
   en: {
+    saveTitle: 'Campaign save', saveHint: 'The free server forgets campaigns when it sleeps. Download a save after each scenario, or restore the copy this browser keeps.', saveDl: 'Download save', saveLoad: 'Load save file', saveRestore: 'Restore this browser’s save', saveConfirm: 'Replace the current campaign with this save?', 'err.badSave': 'That is not a valid Ashen Vigil save.', 'log.loaded': 'Campaign loaded ({x} scenarios played).',
     tagline: 'A co-op deckbuilding RPG for 1–6 heroes. Hold the vigil against the rift.',
     name: 'Your name', room: 'Room code', enter: 'Enter', roomHint: 'Pick any room code and share it with your friends.',
     roomLbl: 'Room', shareCode: 'Share this code with friends.', next: 'Next', chooseHero: 'Choose your hero', party: 'The party',
@@ -49,6 +50,7 @@ const UI = {
     'err.nameRoom': 'Enter a name and room code.', 'err.join': 'Join a room first.', 'err.generic': 'Error: {m}',
   },
   th: {
+    saveTitle: 'เซฟแคมเปญ', saveHint: 'เซิร์ฟเวอร์ฟรีจะลืมแคมเปญเมื่อหลับ ดาวน์โหลดเซฟหลังจบแต่ละภารกิจ หรือกู้คืนสำเนาที่เบราว์เซอร์นี้เก็บไว้', saveDl: 'ดาวน์โหลดเซฟ', saveLoad: 'โหลดไฟล์เซฟ', saveRestore: 'กู้คืนเซฟของเบราว์เซอร์นี้', saveConfirm: 'แทนที่แคมเปญปัจจุบันด้วยเซฟนี้หรือไม่?', 'err.badSave': 'ไฟล์นี้ไม่ใช่เซฟของ Ashen Vigil', 'log.loaded': 'โหลดแคมเปญแล้ว (เล่นไปแล้ว {x} ภารกิจ)',
     tagline: 'เกม RPG สร้างเด็คแบบร่วมมือ 1–6 ผู้เล่น จงเฝ้ายามต้านรอยแยกแห่งความมืด',
     name: 'ชื่อของคุณ', room: 'รหัสห้อง', enter: 'เข้าห้อง', roomHint: 'ตั้งรหัสห้องอะไรก็ได้ แล้วส่งให้เพื่อน',
     roomLbl: 'ห้อง', shareCode: 'ส่งรหัสนี้ให้เพื่อน', next: 'ถัดไป', chooseHero: 'เลือกฮีโร่', party: 'ปาร์ตี้',
@@ -95,6 +97,7 @@ const UI = {
     'err.nameRoom': 'ใส่ชื่อและรหัสห้อง', 'err.join': 'เข้าห้องก่อน', 'err.generic': 'ข้อผิดพลาด: {m}',
   },
   es: {
+    saveTitle: 'Partida guardada', saveHint: 'El servidor gratuito olvida las campañas al dormirse. Descarga una partida tras cada escenario o restaura la copia de este navegador.', saveDl: 'Descargar partida', saveLoad: 'Cargar archivo', saveRestore: 'Restaurar copia del navegador', saveConfirm: '¿Reemplazar la campaña actual con esta partida?', 'err.badSave': 'Ese archivo no es una partida válida de Ashen Vigil.', 'log.loaded': 'Campaña cargada ({x} escenarios jugados).',
     tagline: 'Un RPG cooperativo de construcción de mazos para 1–6 héroes. Mantén la vigilia contra la grieta.',
     name: 'Tu nombre', room: 'Código de sala', enter: 'Entrar', roomHint: 'Elige cualquier código y compártelo con tus amigos.',
     roomLbl: 'Sala', shareCode: 'Comparte este código con tus amigos.', next: 'Siguiente', chooseHero: 'Elige tu héroe', party: 'El grupo',

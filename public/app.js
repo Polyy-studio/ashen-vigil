@@ -68,7 +68,7 @@ function connect(name, roomCode) {
   ws.onmessage = (ev) => {
     const m = JSON.parse(ev.data);
     if (m.t === 'welcome') { me = m.name; DATA = m.data; localStorage.av = JSON.stringify({ name, room: roomCode }); }
-    if (m.t === 'state') { S = m.state; render(); }
+    if (m.t === 'state') { S = m.state; backupSave(); render(); }
     if (m.t === 'error') { toast(DATA ? T(m.key, resolve(m.p)) : T(m.key, m.p)); if (!S) { ws.onclose = null; ws.close(); } }
   };
   ws.onclose = () => { if (!S) return; toast(T('reconnecting')); setTimeout(() => connect(name, roomCode), 2000); };
@@ -107,7 +107,7 @@ function renderLobby() {
     const owner = S.players.find((p) => p.hero === id);
     const [hn, hb] = N.hero(id);
     return `<div class="hero-pick ${owner && owner.name === me ? 'mine' : owner ? 'taken' : ''}" data-h="${id}" style="border-left:5px solid var(--${h.cls})">
-      <h3>${esc(hn)}</h3><div class="dim" style="font-size:13px">${esc(hb)}</div>
+      <div class="row" style="gap:10px;flex-wrap:nowrap;align-items:center">${ART.hero(id, 52)}<div><h3 style="margin:0">${esc(hn)}</h3><div class="dim" style="font-size:13px">${esc(hb)}</div></div></div>
       <div class="stats" style="margin:6px 0">❤ <b>${h.hp}</b> 🜂 <b>${h.res}</b></div>
       <div class="stats">${Object.entries(h.stats).map(([k, v]) => `<span title="${T(k)}">${STAT_ICON[k]} <b>${v}</b></span>`).join(' ')}</div>
       ${owner ? `<div class="hint">${esc(owner.name)}</div>` : ''}</div>`;
@@ -120,7 +120,8 @@ function renderLobby() {
     <div class="box">${S.players.map((p) => `<div>${p.connected ? '🟢' : '⚫'} ${esc(p.name)} — ${p.hero ? esc(N.hero(p.hero)[0]) : `<span class="dim">${T('choosing')}</span>`}</div>`).join('')}</div>
     <div class="row" style="margin-top:14px"><button class="primary" id="start" ${S.players.every((p) => p.hero) ? '' : 'disabled'}>${T('begin')}</button>
     <span class="dim">${mine && mine.hero ? '' : T('pickFirst')}</span><button id="leave">${T('leave')}</button></div>
-    ${rulesHtml()}</div>`;
+    ${saveBoxHtml()}${rulesHtml()}</div>`;
+  bindSave();
   document.querySelectorAll('.hero-pick').forEach((el) => el.onclick = () => send({ t: 'hero', hero: el.dataset.h }));
   $('#start').onclick = () => send({ t: 'start' });
   $('#leave').onclick = () => { send({ t: 'leave' }); localStorage.removeItem('av'); ws.onclose = null; ws.close(); S = null; render(); };
@@ -153,7 +154,7 @@ function renderGame() {
     <div id="bottom">
       <div id="here" class="box">${here ? `<h3>${esc(N.loc(here.id))}</h3><div class="dim" style="font-size:13px">${T('shroud')} ${here.shroud} · ${T('clues')} ${here.clues}</div>
         ${hereEnemies.map((e) => { const d = DATA.enemies[e.id]; return `<div class="enemy ${e.exhausted ? 'ex' : ''} ${pending && myTurn ? 'targetable' : ''}" data-e="${e.uid}">
-          <div><b>${esc(N.enemy(e.id))}</b> ${e.exhausted ? `<span class="dim">(${T('exhausted')})</span>` : ''}<div class="dim" style="font-size:12px">❤ ${e.hp}/${e.maxHp} · ${T('fight')} ${d.fight} · ${T('evade')} ${d.evade} · ${T('hits')} ${d.dmg}/${d.horror}</div></div>
+          <div class="row" style="gap:8px;flex-wrap:nowrap">${ART.enemy(e.id, 42)}<div><b>${esc(N.enemy(e.id))}</b> ${e.exhausted ? `<span class="dim">(${T('exhausted')})</span>` : ''}<div class="dim" style="font-size:12px">❤ ${e.hp}/${e.maxHp} · ${T('fight')} ${d.fight} · ${T('evade')} ${d.evade} · ${T('hits')} ${d.dmg}/${d.horror}</div></div></div>
           ${myTurn && !pending ? `<div class="row" style="gap:4px"><button data-f="${e.uid}">${T('fight')}</button><button data-v="${e.uid}">${T('evade')}</button></div>` : ''}</div>`; }).join('')}` : ''}
         ${myH && myH.downed ? `<p class="hint">${T('fallenYou')}</p>` : ''}</div>
       <div class="box">
@@ -197,7 +198,7 @@ function mapSvg(g, myH) {
 function partyHtml(g) {
   return g.order.map((n) => { const h = g.heroes[n]; const hd = DATA.heroes[h.id];
     return `<div class="h ${g.active === n ? 'active' : ''} ${h.downed ? 'downed' : ''}" style="border-left-color:var(--${hd.cls})">
-      <div><b>${esc(n)}</b> <span class="dim" style="font-size:12px">${esc(N.hero(h.id)[0])}</span></div>
+      <div class="row" style="gap:6px;flex-wrap:nowrap">${ART.hero(h.id, 30)}<div><b>${esc(n)}</b> <span class="dim" style="font-size:12px">${esc(N.hero(h.id)[0])}</span></div></div>
       <div style="font-size:12px">◆${h.clues} ¤${h.coin} ✋${h.hand.length}</div>
       <div class="bar" title="${T('hp')}"><i style="width:${100 * (h.maxHp - h.dmg) / h.maxHp}%;background:var(--blood)"></i></div>
       <div class="bar" title="${T('res')}"><i style="width:${100 * (h.maxRes - h.horror) / h.maxRes}%;background:var(--mind)"></i></div>
@@ -209,7 +210,7 @@ function cardHtml(id, u, selected) {
   const [cn, ct] = N.card(id);
   const icons = c.icons ? Object.entries(c.icons).map(([k, v]) => (STAT_ICON[k] || k).repeat(v)).join(' ') : '';
   return `<div class="card ${selected ? 'sel' : ''}" ${u ? `data-c="${u}"` : ''} style="border-color:${selected ? '' : `var(--${c.cls})`}">
-    ${c.cost != null ? `<div class="cost">${c.cost}</div>` : ''}
+    ${ART.card(c)}${c.cost != null ? `<div class="cost">${c.cost}</div>` : ''}
     <div class="nm">${esc(cn)}</div><div class="ty">${T(c.type)}${c.fast ? ' · ' + T('fast') : ''} ${c.level ? `<span class="lvl">· ${T('lvl')} ${c.level}</span>` : ''}</div>
     ${icons ? `<div class="icons">${icons}</div>` : ''}<div class="tx">${esc(ct)}</div></div>`;
 }
@@ -255,6 +256,39 @@ function showOmen(t) {
   clearTimeout(o._h); o._h = setTimeout(() => o.classList.add('hidden'), 1600);
 }
 
+// ---------- campaign saves ----------
+// The server keeps saves on disk, but free hosting wipes them. So every browser also keeps a copy,
+// and any player can download it as a file and load it into a room later.
+function hasProgress(st) { return st.history.length > 0 || st.players.some((p) => p.xp > 0 || (p.deck && p.deck.length)); }
+function saveOf(st) { return { v: 1, game: 'ashen-vigil', room: st.code, at: new Date().toISOString(), phase: st.phase === 'play' ? 'camp' : st.phase, scenarioIndex: st.scenarioIndex, history: st.history, players: st.players.map((p) => ({ name: p.name, hero: p.hero, xp: p.xp, deck: p.deck })) }; }
+function backupSave() { if (S && S.phase !== 'play' && hasProgress(S)) localStorage['avCamp_' + S.code] = JSON.stringify(saveOf(S)); }
+function saveBoxHtml() {
+  const local = localStorage['avCamp_' + S.code];
+  const canRestore = local && !hasProgress(S);
+  return `<div class="box save-box"><b>${T('saveTitle')}</b> <span class="dim" style="font-size:13px">${T('saveHint')}</span>
+    <div class="row" style="margin-top:8px">
+      ${hasProgress(S) ? `<button id="saveDl">⬇ ${T('saveDl')}</button>` : ''}
+      <label class="btn">⬆ ${T('saveLoad')}<input type="file" id="saveFile" accept=".json,application/json" hidden></label>
+      ${canRestore ? `<button id="saveRestore" class="primary">↺ ${T('saveRestore')}</button>` : ''}</div></div>`;
+}
+function bindSave() {
+  const dl = $('#saveDl');
+  if (dl) dl.onclick = () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(saveOf(S), null, 1)], { type: 'application/json' }));
+    a.download = `ashen-vigil-${S.code}-${new Date().toISOString().slice(0, 10)}.json`; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+  const f = $('#saveFile');
+  if (f) f.onchange = () => { const file = f.files[0]; if (!file) return; file.text().then((txt) => { try { loadSave(JSON.parse(txt)); } catch { toast(T('err.badSave')); } }); };
+  const r = $('#saveRestore');
+  if (r) r.onclick = () => loadSave(JSON.parse(localStorage['avCamp_' + S.code]));
+}
+function loadSave(data) {
+  if (hasProgress(S) && !confirm(T('saveConfirm'))) return;
+  send({ t: 'load', data });
+}
+
 // ---------- camp ----------
 function renderCamp() {
   const p = S.players.find((x) => x.name === me);
@@ -264,7 +298,7 @@ function renderCamp() {
   const shop = Object.entries(DATA.cards).filter(([, c]) => c.level && (c.cls === cls || c.cls === 'neutral'));
   const o = S.outcome;
   $('#app').innerHTML = `<div class="center">
-    <h1>${o ? T(o.won ? 'victory' : 'defeat') : T('camp')}</h1>
+    <div class="row" style="gap:14px">${ART.hero(p.hero, 64)}<h1>${o ? T(o.won ? 'victory' : 'defeat') : T('camp')}</h1></div>
     ${o ? `<p>${esc(T(o.why.k, resolve(o.why)))} ${T('earned', { x: o.xp })}</p>` : ''}
     <div class="row"><span class="pill">${T('roomLbl')} ${esc(S.code)}</span><span class="pill">${T('yourXp')}: <b style="color:var(--gold)">${p.xp}</b></span>
       <span class="dim">${T('nextScenario')}: <b>${esc(N.sc(S.scenarioIndex).name)}</b></span>
@@ -274,11 +308,13 @@ function renderCamp() {
     <div id="hand" style="flex-wrap:wrap">${shop.map(([id, c]) => `<div>${cardHtml(id, null, false)}<button data-buy="${id}" ${p.xp >= c.level ? '' : 'disabled'} style="width:128px;margin-top:4px">${T('buy', { x: c.level })}</button></div>`).join('')}</div>
     <h2>${T('yourDeck', { x: p.deck.length })}</h2><p class="dim">${T('removeHint')}</p>
     <div class="row">${Object.entries(counts).map(([id, n]) => `<span class="pill">${n}× ${esc(N.card(id)[0])} <button data-rm="${id}" style="padding:0 6px">−</button></span>`).join('')}</div>
+    ${saveBoxHtml()}
     <h2>${T('party')}</h2><div class="box">${S.players.map((x) => `<div>${x.connected ? '🟢' : '⚫'} ${esc(x.name)} — ${x.hero ? esc(N.hero(x.hero)[0]) : T('choosing')} · ${x.xp} XP · ${x.deck ? x.deck.length : 0} ${T('cards')}</div>`).join('')}</div>
   </div>`;
   document.querySelectorAll('[data-buy]').forEach((b) => b.onclick = () => send({ t: 'buy', card: b.dataset.buy }));
   document.querySelectorAll('[data-rm]').forEach((b) => b.onclick = () => send({ t: 'remove', card: b.dataset.rm }));
   $('#next').onclick = () => send({ t: 'start' });
+  bindSave();
 }
 
 const q = new URLSearchParams(location.search);
