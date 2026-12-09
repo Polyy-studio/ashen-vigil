@@ -61,6 +61,12 @@ class Game {
     p.hero = null; p.xp = 0; p.deck = null;
   }
 
+  // Between scenarios: put your character on the saved list and pick again.
+  unpick(name) {
+    if (this.phase === 'play') throw E('err.heroLocked');
+    const p = this.player(name); if (p) this.shelve(p);
+  }
+
   claim(name, i) {
     if (this.phase === 'play') throw E('err.heroLocked');
     const c = this.roster[i], p = this.player(name);
