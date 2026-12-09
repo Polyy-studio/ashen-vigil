@@ -19,40 +19,56 @@ class Game {
     this.players = []; // {name, hero, xp, deck:[cardIds], connected}
     this.scenarioIndex = 0;
     this.history = [];
+    this.roster = []; // saved characters nobody is playing right now: {hero, xp, deck}
     this.log = [];
     this.s = null;
     this.lastTest = null;
     this.outcome = null;
-    if (saved) Object.assign(this, saved, { s: null, phase: saved.phase === 'play' ? 'camp' : saved.phase });
+    if (saved) Object.assign(this, saved, { s: null, roster: saved.roster || [], phase: saved.phase === 'play' ? 'camp' : saved.phase });
   }
 
   saveData() {
-    return { phase: this.phase, players: this.players.map((p) => ({ ...p, connected: false })), scenarioIndex: this.scenarioIndex, history: this.history, outcome: this.outcome };
+    return { phase: this.phase, players: this.players.map((p) => ({ ...p, connected: false })), scenarioIndex: this.scenarioIndex, history: this.history, outcome: this.outcome, roster: this.roster };
   }
 
   // Load a campaign save file (from any browser). Only between scenarios.
+  // Saved characters are not tied to names: they go into the roster, and each player
+  // in the room then claims one or starts a new character.
   loadSave(data) {
     if (this.phase === 'play') throw E('err.inProgress');
-    if (!data || data.game !== 'ashen-vigil' || !Array.isArray(data.players) || !data.players.length) throw E('err.badSave');
-    const players = data.players.slice(0, MAX_PLAYERS).map((p) => {
-      const name = String(p.name || '').trim().slice(0, 16);
-      const hero = D.heroes[p.hero] ? p.hero : null;
-      const deck = Array.isArray(p.deck) && hero ? p.deck.filter((c) => D.cards[c]) : null;
-      if (!name) throw E('err.badSave');
-      return { name, hero, xp: Math.max(0, Math.min(999, Number(p.xp) || 0)), deck: deck && deck.length ? deck : null, connected: false };
-    });
-    if (new Set(players.map((p) => p.name)).size !== players.length) throw E('err.badSave');
-    const taken = new Set();
-    for (const p of players) { if (p.hero && taken.has(p.hero)) throw E('err.badSave'); if (p.hero) taken.add(p.hero); }
-    // People in the room who are not in the save keep a seat (if there is room) and pick a free hero.
-    for (const p of this.players) if (!players.some((x) => x.name === p.name) && players.length < MAX_PLAYERS) players.push({ ...p, hero: p.hero && !taken.has(p.hero) ? p.hero : null, xp: 0, deck: null });
-    for (const p of players) { const old = this.player(p.name); p.connected = !!(old && old.connected); }
-    this.players = players;
+    const list = data && data.game === 'ashen-vigil' && (Array.isArray(data.characters) ? data.characters : data.players);
+    if (!Array.isArray(list)) throw E('err.badSave');
+    const roster = [];
+    for (const c of list.slice(0, 20)) {
+      if (!c || !D.heroes[c.hero]) continue;
+      const deck = Array.isArray(c.deck) ? c.deck.filter((id) => D.cards[id]) : [];
+      roster.push({ hero: c.hero, xp: Math.max(0, Math.min(999, Number(c.xp) || 0)), deck: deck.length ? deck : [...D.heroes[c.hero].deck] });
+    }
+    if (!roster.length) throw E('err.badSave');
+    for (const p of this.players) { p.hero = null; p.xp = 0; p.deck = null; }
+    this.roster = roster;
     this.scenarioIndex = Math.max(0, Number(data.scenarioIndex) || 0);
     this.history = Array.isArray(data.history) ? data.history.filter((h) => h && typeof h.sc === 'number').map((h) => ({ sc: h.sc, won: !!h.won })) : [];
     this.outcome = null;
-    this.phase = players.some((p) => p.deck) ? 'camp' : 'lobby';
-    this.say('log.loaded', { x: this.history.length });
+    this.phase = this.history.length ? 'camp' : 'lobby';
+    this.say('log.loaded', { x: this.history.length, c: roster.length });
+  }
+
+  // A player's current character goes back to the roster (keeping its XP and deck) when they switch or leave.
+  shelve(p) {
+    const starter = p.hero && D.heroes[p.hero].deck.join() === (p.deck || []).join();
+    if (p.hero && p.deck && (p.xp > 0 || !starter)) this.roster.push({ hero: p.hero, xp: p.xp, deck: p.deck });
+    p.hero = null; p.xp = 0; p.deck = null;
+  }
+
+  claim(name, i) {
+    if (this.phase === 'play') throw E('err.heroLocked');
+    const c = this.roster[i], p = this.player(name);
+    if (!c) throw E('err.unknownHero');
+    if (this.players.some((x) => x.hero === c.hero && x.name !== name)) throw E('err.heroTaken');
+    this.roster.splice(i, 1);
+    this.shelve(p);
+    Object.assign(p, { hero: c.hero, xp: c.xp, deck: c.deck });
   }
 
   say(k, p = {}, kind = 'info') { this.log.push({ k, p, kind }); if (this.log.length > 120) this.log.shift(); }
@@ -75,14 +91,16 @@ class Game {
   pickHero(name, heroId) {
     if (!D.heroes[heroId]) throw E('err.unknownHero');
     const p = this.player(name);
-    if (p.hero && this.history.length) throw E('err.heroLocked');
     if (this.phase === 'play') throw E('err.heroLocked');
     if (this.players.some((x) => x.hero === heroId && x.name !== name)) throw E('err.heroTaken');
-    p.hero = heroId; p.deck = [...D.heroes[heroId].deck];
+    if (p.hero === heroId) return;
+    this.shelve(p);
+    p.hero = heroId; p.xp = 0; p.deck = [...D.heroes[heroId].deck];
   }
 
   leave(name) {
     if (this.phase === 'play') throw E('err.inProgress');
+    const p = this.player(name); if (p) this.shelve(p);
     this.players = this.players.filter((p) => p.name !== name);
   }
 
@@ -466,7 +484,7 @@ class Game {
 
   // ---------- view ----------
   view() {
-    const base = { code: this.code, phase: this.phase, players: this.players, scenarioIndex: this.scenarioIndex % D.scenarios.length, history: this.history, log: this.log.slice(-60), outcome: this.outcome, maxPlayers: MAX_PLAYERS };
+    const base = { roster: this.roster, code: this.code, phase: this.phase, players: this.players, scenarioIndex: this.scenarioIndex % D.scenarios.length, history: this.history, log: this.log.slice(-60), outcome: this.outcome, maxPlayers: MAX_PLAYERS };
     if (!this.s || this.phase !== 'play') return base;
     const s = this.s;
     const heroes = {};

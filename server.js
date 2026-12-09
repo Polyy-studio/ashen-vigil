@@ -63,6 +63,7 @@ wss.on('connection', (ws) => {
       else if (m.t === 'act') g.act(ws.name, m);
       else if (m.t === 'buy') g.buy(ws.name, m.card);
       else if (m.t === 'remove') g.removeCard(ws.name, m.card);
+      else if (m.t === 'claim') g.claim(ws.name, Number(m.i));
       else if (m.t === 'load') g.loadSave(m.data);
       else if (m.t === 'leave') g.leave(ws.name);
       broadcast(r);

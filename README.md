@@ -21,7 +21,7 @@ The free server forgets campaigns when it sleeps (after 15 idle minutes) or rede
 - **Browser copy:** every player's browser keeps the latest campaign for that room. If the server forgot it, open the same room code and press **Restore this browser's save** in the lobby.
 - **Save file:** press **Download save** in the lobby or at camp to keep a `.json` file. Anyone can **Load save file** into any room later, from any device.
 
-Saves hold each player's name, hero, XP and deck, plus which scenarios you have played. Players rejoin with the same names to get their heroes back. Loading only works between scenarios.
+Saves hold every character (hero, XP and deck) plus which scenarios you have played. They are not tied to player names: after loading, the saved characters appear under **Saved characters**, and each player either presses **Play this character** to take one over or starts a new hero. Switching or leaving puts your character back on that list, so no progress is lost. Loading only works between scenarios, and a scenario only starts when everyone in the party is online.
 
 ## Run locally
 ```
