@@ -115,13 +115,14 @@ function renderLobby() {
   $('#app').innerHTML = `<div class="center"><h1>ASHEN VIGIL</h1>
     <div class="row"><span class="pill">${T('roomLbl')} <b>${esc(S.code)}</b></span><span class="pill">${T('players', { x: S.players.length, max: S.maxPlayers })}</span>
       <span class="dim">${T('shareCode')} ${T('next')}: <b>${esc(N.sc(S.scenarioIndex).name)}</b></span></div>
-    <h2 style="margin-top:18px">${T('chooseHero')}</h2><div class="grid">${heroes}</div>
+    ${rosterHtml()}<h2 style="margin-top:18px">${T(S.roster.length ? 'newHero' : 'chooseHero')}</h2><div class="grid">${heroes}</div>
     <h2 style="margin-top:18px">${T('party')}</h2>
     <div class="box">${S.players.map((p) => `<div>${p.connected ? '🟢' : '⚫'} ${esc(p.name)} — ${p.hero ? esc(N.hero(p.hero)[0]) : `<span class="dim">${T('choosing')}</span>`}</div>`).join('')}</div>
-    <div class="row" style="margin-top:14px"><button class="primary" id="start" ${S.players.every((p) => p.hero) && !offline() ? '' : 'disabled'}>${T('begin')}</button>
+    <div class="row" style="margin-top:14px"><button class="primary" id="start" ${S.players.every((p) => p.hero) && !offline().length ? '' : 'disabled'}>${T('begin')}</button>
     <span class="dim">${mine && mine.hero ? offlineHint() : T('pickFirst')}</span><button id="leave">${T('leave')}</button></div>
     ${saveBoxHtml()}${rulesHtml()}</div>`;
   bindSave();
+  bindRoster();
   document.querySelectorAll('.hero-pick').forEach((el) => el.onclick = () => send({ t: 'hero', hero: el.dataset.h }));
   $('#start').onclick = () => send({ t: 'start' });
   $('#leave').onclick = () => { send({ t: 'leave' }); localStorage.removeItem('av'); ws.onclose = null; ws.close(); S = null; render(); };
@@ -260,11 +261,23 @@ function showOmen(t) {
 const offline = () => S.players.filter((p) => !p.connected).map((p) => p.name);
 const offlineHint = () => (offline().length ? T('waitOffline', { n: offline().join(', ') }) : '');
 
+// Saved characters from a loaded save: anyone can claim one (it keeps its XP and deck).
+function rosterHtml() {
+  if (!S.roster || !S.roster.length) return '';
+  return `<h2 style="margin-top:18px">${T('savedChars')}</h2><p class="dim" style="font-size:13px">${T('savedHint')}</p><div class="grid">${S.roster.map((c, i) => {
+    const taken = S.players.some((p) => p.hero === c.hero && p.name !== me);
+    return `<div class="hero-pick ${taken ? 'taken' : ''}" style="border-left:5px solid var(--${DATA.heroes[c.hero].cls})">
+      <div class="row" style="gap:10px;flex-wrap:nowrap;align-items:center">${ART.hero(c.hero, 52)}<div><h3 style="margin:0">${esc(N.hero(c.hero)[0])}</h3>
+      <div class="dim" style="font-size:13px">${c.xp} XP · ${c.deck.length} ${T('cards')}</div></div></div>
+      <button data-claim="${i}" ${taken ? 'disabled' : ''} style="margin-top:8px">${T('claim')}</button></div>`; }).join('')}</div>`;
+}
+function bindRoster() { document.querySelectorAll('[data-claim]').forEach((b) => b.onclick = () => send({ t: 'claim', i: +b.dataset.claim })); }
+
 // ---------- campaign saves ----------
 // The server keeps saves on disk, but free hosting wipes them. So every browser also keeps a copy,
 // and any player can download it as a file and load it into a room later.
-function hasProgress(st) { return st.history.length > 0 || st.players.some((p) => p.xp > 0 || (p.deck && p.deck.length)); }
-function saveOf(st) { return { v: 1, game: 'ashen-vigil', room: st.code, at: new Date().toISOString(), phase: st.phase === 'play' ? 'camp' : st.phase, scenarioIndex: st.scenarioIndex, history: st.history, players: st.players.map((p) => ({ name: p.name, hero: p.hero, xp: p.xp, deck: p.deck })) }; }
+function hasProgress(st) { return st.history.length > 0 || (st.roster || []).length > 0 || st.players.some((p) => p.xp > 0 || (p.deck && p.deck.length)); }
+function saveOf(st) { return { v: 1, game: 'ashen-vigil', room: st.code, at: new Date().toISOString(), phase: st.phase === 'play' ? 'camp' : st.phase, scenarioIndex: st.scenarioIndex, history: st.history, characters: [...st.players.filter((p) => p.hero).map((p) => ({ hero: p.hero, xp: p.xp, deck: p.deck })), ...(st.roster || [])] }; }
 function backupSave() { if (S && S.phase !== 'play' && hasProgress(S)) localStorage['avCamp_' + S.code] = JSON.stringify(saveOf(S)); }
 function saveBoxHtml() {
   const local = localStorage['avCamp_' + S.code];
@@ -306,9 +319,10 @@ function renderCamp() {
     ${o ? `<p>${esc(T(o.why.k, resolve(o.why)))} ${T('earned', { x: o.xp })}</p>` : ''}
     <div class="row"><span class="pill">${T('roomLbl')} ${esc(S.code)}</span><span class="pill">${T('yourXp')}: <b style="color:var(--gold)">${p.xp}</b></span>
       <span class="dim">${T('nextScenario')}: <b>${esc(N.sc(S.scenarioIndex).name)}</b></span>
-      <button class="primary" id="next" ${offline() || S.players.some((x) => !x.hero) ? 'disabled' : ''}>${T('beginNext')}</button>
+      <button class="primary" id="next" ${offline().length || S.players.some((x) => !x.hero) ? 'disabled' : ''}>${T('beginNext')}</button>
       <span class="hint">${offlineHint()}</span></div>
     <p class="dim">${T('campaign')}: ${S.history.map((h) => `${esc(N.sc(h.sc).name)} ${h.won ? '✔' : '✘'}`).join(' · ')}</p>
+    ${rosterHtml()}
     <h2>${T('upgrades')}</h2><p class="dim">${T('upgradesHint')}</p>
     <div id="hand" style="flex-wrap:wrap">${shop.map(([id, c]) => `<div>${cardHtml(id, null, false)}<button data-buy="${id}" ${p.xp >= c.level ? '' : 'disabled'} style="width:128px;margin-top:4px">${T('buy', { x: c.level })}</button></div>`).join('')}</div>
     <h2>${T('yourDeck', { x: p.deck.length })}</h2><p class="dim">${T('removeHint')}</p>
@@ -319,7 +333,7 @@ function renderCamp() {
   document.querySelectorAll('[data-buy]').forEach((b) => b.onclick = () => send({ t: 'buy', card: b.dataset.buy }));
   document.querySelectorAll('[data-rm]').forEach((b) => b.onclick = () => send({ t: 'remove', card: b.dataset.rm }));
   $('#next').onclick = () => send({ t: 'start' });
-  bindSave();
+  bindSave(); bindRoster();
 }
 
 const q = new URLSearchParams(location.search);
